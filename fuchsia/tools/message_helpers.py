@@ -66,10 +66,11 @@ class PromptButton(discord.ui.Button):
         super().__init__(**kwargs)
 
     async def callback(self, interaction: discord.Interaction):
-        cast(ui.TextDisplay, self.view.find_item(1)).content = (
+        cast(ui.TextDisplay, self.view.find_item(2)).content = (
             self.edited_content
         )
-        [setattr(button, "disabled", True) for button in self.view.children]
+        for button in cast(ui.ActionRow, self.view.find_item(1)).children:
+            setattr(button, "disabled", True)
         await interaction.response.edit_message(view=self.view)
         self.view.stop()
         self.view.value = self.value
@@ -91,13 +92,13 @@ class PromptActions(ui.LayoutView):
         super().__init__()
         self.user = interaction.user
 
-        row = ui.ActionRow()
+        row = ui.ActionRow(id=1)
         for content, value, style, label in [
             (content_confirmed, True, discord.ButtonStyle.green, label_confirm),
             (content_cancelled, False, discord.ButtonStyle.red, label_cancel),
         ]:
             row.add_item(PromptButton(content, value, style=style, label=label))
-        container = ui.Container(ui.TextDisplay(prompt, id=1), row)
+        container = ui.Container(ui.TextDisplay(prompt, id=2), row)
         self.add_item(container)
         self.value = None
 
