@@ -2,7 +2,7 @@
 # Copyright (C) 2020-present vionya
 from __future__ import annotations
 
-from typing import Optional
+from typing import Optional, cast
 
 import discord
 from discord import ui
@@ -66,9 +66,11 @@ class PromptButton(discord.ui.Button):
         super().__init__(**kwargs)
 
     async def callback(self, interaction: discord.Interaction):
-        embed = fuchsia.Embed(description=self.edited_content)
+        cast(ui.TextDisplay, self.view.find_item(1)).content = (
+            self.edited_content
+        )
         [setattr(button, "disabled", True) for button in self.view.children]
-        await interaction.response.edit_message(embed=embed, view=self.view)
+        await interaction.response.edit_message(view=self.view)
         self.view.stop()
         self.view.value = self.value
 
@@ -95,7 +97,7 @@ class PromptActions(ui.LayoutView):
             (content_cancelled, False, discord.ButtonStyle.red, label_cancel),
         ]:
             row.add_item(PromptButton(content, value, style=style, label=label))
-        container = ui.Container(ui.TextDisplay(prompt), row)
+        container = ui.Container(ui.TextDisplay(prompt, id=1), row)
         self.add_item(container)
         self.value = None
 
