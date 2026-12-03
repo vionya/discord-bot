@@ -228,11 +228,13 @@ class Highlight:
         # rendered (i.e. they arent) :DDDDDDDDD
         if ab_test("highlights_v2", self.user_id, 0.95, owner_override=True):
             live_messages = {
-                m.id: m async for m in message.channel.history(limit=7, around=message)
+                m.id: m
+                async for m in message.channel.history(limit=7, around=message)
             }
             # merge triggers into live messages to include deletions
             live_messages |= triggers
             messages = [*sorted(live_messages.values(), key=lambda m: m.id)]
+            Highlight._balance_msg_lens(messages, 3000, message.id)
             container = ui.Container(
                 ui.TextDisplay(
                     "### In {0.guild.name}/#{0.channel.name}".format(message)
@@ -241,8 +243,6 @@ class Highlight:
                 accent_colour=None,
             )
             for i, msg in enumerate(messages):
-                if len(msg.content) + container.content_length() > 1500:
-                    msg.content = "[Omitted due to length]"
                 is_blocked = msg.author.id in profile.hl_blocks
                 formatted = format_hl_context(
                     msg,
@@ -312,6 +312,30 @@ class Highlight:
 
     def matches(self, other: str):
         return self.pattern.search(other)
+
+    @staticmethod
+    def _balance_msg_lens(
+        messages: list[discord.Message],
+        max_len: int,
+        primary_msg_id: int | None = None,
+    ) -> None:
+        """
+        Balances the message lengths of a list of messages, ensuring that the
+        sum total length of all message contents does not exceed ``max_len``.
+        Prioritises ensuring that the message with id ``primary_msg_id``
+        has content if it is provided.
+        """
+        total_length = 0
+        for msg in messages if primary_msg_id else []:
+            # first pass ensure the primary message will be preserved
+            if msg.id == primary_msg_id:
+                msg.content = shorten(msg.content, max_len)
+        for msg in messages:
+            if (
+                len(msg.content) + total_length
+            ) > max_len and msg.id != primary_msg_id:
+                msg.content = "[Omitted due to length]"
+            total_length += len(msg.content)
 
 
 QueuedHighlightsType = defaultdict[
