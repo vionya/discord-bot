@@ -959,7 +959,7 @@ class Utility(fuchsia.Addon):
                 + f"\n**User ID** `{user_object.id}`"
                 + f"\n**Account Made** {format_dt(user_object.created_at)}"
                 + (
-                    f"\n**Accent Color** `#{user_object.accent_color.value:X}`"
+                    f"\n**Accent Color** `#{user_object.accent_color.value:06X}`"
                     if user_object.accent_color
                     else ""
                 )
